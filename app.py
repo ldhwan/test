@@ -7,8 +7,8 @@ import requests
 st.set_page_config(page_title="대시보드", layout="wide")
 
 # Supabase 연결 설정
-SUPABASE_URL = "https://cxuuftjlxkjjurowiifs.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4dXVmdGpseGtqanVyb3dpaWZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NDY2MjYsImV4cCI6MjA5NjEyMjYyNn0.F8Cd-EU3nEV_pcK7LPM0qLWwlxfLUatfZkwrf8sDxoM"
+SUPABASE_URL = st.secrets["supabase_url"]
+SUPABASE_KEY = st.secrets["supabase_key"]
 
 # Supabase에서 데이터 로드
 @st.cache_data
