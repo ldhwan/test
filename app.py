@@ -2,8 +2,40 @@ import streamlit as st
 import pandas as pd
 import altair as alt
 from datetime import datetime, timedelta
+import requests
 
 st.set_page_config(page_title="대시보드", layout="wide")
+
+# Supabase 연결 설정
+SUPABASE_URL = "https://cxuuftjlxkjjurowiifs.supabase.co"
+SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4dXVmdGpseGtqanVyb3dpaWZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NDY2MjYsImV4cCI6MjA5NjEyMjYyNn0.F8Cd-EU3nEV_pcK7LPM0qLWwlxfLUatfZkwrf8sDxoM"
+
+# Supabase에서 데이터 로드
+@st.cache_data
+def load_data():
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    access_url = f"{SUPABASE_URL}/rest/v1/access?select=*"
+    security_url = f"{SUPABASE_URL}/rest/v1/security_events?select=*"
+
+    access_response = requests.get(access_url, headers=headers)
+    security_response = requests.get(security_url, headers=headers)
+
+    access_df = pd.DataFrame(access_response.json())
+    security_df = pd.DataFrame(security_response.json())
+
+    return access_df, security_df
+
+try:
+    access_df, security_df = load_data()
+except Exception as e:
+    st.error(f"Supabase 데이터 로드 오류: {str(e)}")
+    access_df = pd.DataFrame()
+    security_df = pd.DataFrame()
 
 # Home&Shopping 브랜드 스타일
 st.markdown("""
@@ -76,13 +108,11 @@ st.markdown("""
 
 st.title("📊 접근 및 보안 대시보드")
 
-# CSV 파일 읽기
-access_df = pd.read_csv("access_logs.csv")
-security_df = pd.read_csv("security_events.csv")
-
 # 타임스탬프 파싱
-access_df['datetime'] = pd.to_datetime(access_df['timestamp'])
-security_df['datetime'] = pd.to_datetime(security_df['timestamp'])
+if len(access_df) > 0:
+    access_df['datetime'] = pd.to_datetime(access_df['timestamp'])
+if len(security_df) > 0:
+    security_df['datetime'] = pd.to_datetime(security_df['timestamp'])
 
 # 시간대 구분 함수
 def get_time_period(hour):
@@ -93,8 +123,10 @@ def get_time_period(hour):
     else:
         return "저녁"
 
-access_df['time_period'] = access_df['datetime'].dt.hour.apply(get_time_period)
-security_df['time_period'] = security_df['datetime'].dt.hour.apply(get_time_period)
+if len(access_df) > 0 and 'datetime' in access_df.columns:
+    access_df['time_period'] = access_df['datetime'].dt.hour.apply(get_time_period)
+if len(security_df) > 0 and 'datetime' in security_df.columns:
+    security_df['time_period'] = security_df['datetime'].dt.hour.apply(get_time_period)
 
 # ============ 필터 섹션 ============
 st.markdown("### 🔍 필터")
